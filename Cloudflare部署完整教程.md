@@ -527,6 +527,22 @@ DELETE FROM files;
 DELETE FROM visitor_links;
 ```
 
+### 15.4 登录提示 `no such table: settings`（D1 表没初始化）
+
+后台登录时提示「D1_ERROR: no such table: settings」，说明 Worker 连上的 D1 库里还没有任何表（常见于新部署的库、或 Worker 绑定到了另一个空库）。先确认：
+
+1. Cloudflare → **Workers & Pages** → 你的 Worker → **Settings → Variables and Bindings**，确认 **DB** 绑定的 D1 数据库，和 `wrangler.toml` 里 `database_id` 指向的是同一个库。
+2. Cloudflare → **Storage & Databases → D1** → 打开这个库 → **Console**，先执行下面这条看库里有没有表：
+
+```sql
+SELECT name FROM sqlite_master WHERE type = 'table';
+```
+
+- 有结果（conversations / messages / settings 等）→ 说明表在，刷新后台页面即可；仍报错就是绑错了库。
+- 一条结果都没有 → 逐条执行 `migrations/0002_settings_agents_files.sql` 和 `migrations/0004_intl.sql` 里的建表语句（`CREATE ... IF NOT EXISTS`，重复执行安全），执行完再打开后台登录。
+
+v4.4.1 起 Worker 首次访问会逐条自动建表并校验 settings 表；如果自动初始化仍被 D1 权限拦截，控制台手动执行上面两条迁移即可。
+
 ---
 
 ## 16. 附录：把客服窗口嵌到自己网站

@@ -6,6 +6,14 @@
 
 ---
 
+## v4.4.1 · 2026-12-28（修复新库 D1 表未初始化：no such table: settings）
+
+- 自动建表由「整段批量 exec」改为逐条执行，避免个别账号 D1 批量执行整段失败后静默跳过，导致 settings 等表一直没建出来
+- 建表后先校验 settings 表是否存在；不存在时直接返回明确提示（到 D1 控制台手动执行迁移 SQL），而不是每次请求都报 `no such table: settings`
+- 文档补充「登录提示 no such table: settings」的排查与手动初始化步骤
+
+---
+
 ## v4.4 · 2026-12-21（恢复会话按钮与实时消息显示）
 
 - 修复 v4.2 排版信息栏时误删的一段脚本（`showIncomingToast`、`updateBlockBtn`、`updateEndBtn`、「结束对话」「拉黑」「删除会话」「导出」按钮事件、在线/离线切换事件）

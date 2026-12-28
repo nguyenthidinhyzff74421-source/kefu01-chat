@@ -228,6 +228,10 @@ https://cf-kefu-chat.你的子域.workers.dev
 
 ---
 
+**Q：后台登录提示 `D1_ERROR: no such table: settings` 怎么办？**
+
+说明 Worker 连上的 D1 库还是空的、表没建出来。先在 Worker 的 Bindings 里确认 **DB** 绑定的就是 `wrangler.toml` 里 `database_id` 那个库；再到 D1 控制台执行 `SELECT name FROM sqlite_master WHERE type='table';` 检查：没有表就逐条执行 `migrations/0002_settings_agents_files.sql` 和 `migrations/0004_intl.sql` 里的 `CREATE ... IF NOT EXISTS` 语句，执行完再登录。v4.4.1 起首次访问会逐条自动建表并校验，自动初始化被拦截时再按上面手动补建。
+
 ## 🗂 目录结构
 
 ```

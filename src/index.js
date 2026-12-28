@@ -278,19 +278,14 @@ async function ensureSchema(env) {
     /* settings 表还不存在，走下面完整初始化 */
   }
 
-  if (typeof db.exec === 'function') {
+  // 逐条建表：D1 批量 exec 个别账号会整段失败且不报错，逐条执行更稳，单条失败也不影响其他表
+  let tableErr = '';
+  for (const sql of TABLES) {
     try {
-      await db.exec(TABLES.join(';\n'));
+      await db.prepare(sql).run();
     } catch (e) {
-      console.warn('schema tables:', String(e && e.message));
-    }
-  } else {
-    for (const sql of TABLES) {
-      try {
-        await db.prepare(sql).run();
-      } catch (e) {
-        console.warn('schema:', String(e && e.message));
-      }
+      tableErr = String((e && e.message) || e);
+      console.warn('schema table:', sql.slice(0, 30), tableErr);
     }
   }
 
@@ -307,6 +302,18 @@ async function ensureSchema(env) {
     } catch (e) {
       console.warn('late index:', String(e && e.message));
     }
+  }
+
+  // 建完先确认 settings 表真的存在；不存在就直接给出明确报错，避免后面每次请求都报 no such table
+  let settingsOk = false;
+  try {
+    await db.prepare('SELECT 1 FROM settings LIMIT 1').first();
+    settingsOk = true;
+  } catch (e) {
+    tableErr = String((e && e.message) || e);
+  }
+  if (!settingsOk) {
+    throw new Error(`D1 初始化失败：settings 表未能创建（${tableErr || '未知错误'}）。请在 Cloudflare → D1 控制台手动执行 migrations/0002_settings_agents_files.sql 与 migrations/0004_intl.sql 后重试`);
   }
 
   // 默认设置 + 版本标记一次批量写完（1 次往返）
@@ -471,7 +478,7 @@ async function handleApi(request, env, url, ctx) {
     return json({
       ok: true,
       ts: now(),
-      version: 'v4.4-2026-12-21',
+      version: 'v4.4.1-2026-12-28',
       features: ['avatar', 'geo', 'autoReply', 'sound', 'customSound', 'contact', 'pushMulti', 'export', 'embed', 'closing', 'mergeIp', 'visitPasscode', 'bootSplash', 'i18n', 'intlContact', 'autoTranslate', 'telegramPush'],
       ai: !!(env.AI && env.AI.run),
       storage: env.BUCKET ? 'r2+d1' : 'd1',
