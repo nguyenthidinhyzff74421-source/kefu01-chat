@@ -12,7 +12,7 @@ binding = "ASSETS"
 [[d1_databases]]
 binding = "DB"
 database_name = "kefu01_db"
-database_id = "fb1b57cc-5b47-4439-8ca6-3ca068abb346"
+database_id = "de6827a7-8ab4-497f-98ab-7daa793b8598"
 migrations_dir = "migrations"
 
 # 可选：自动翻译（v4.0 国际版）。Cloudflare Workers AI 有免费额度，绑定后后台可开启「自动翻译（英⇄中）」。
